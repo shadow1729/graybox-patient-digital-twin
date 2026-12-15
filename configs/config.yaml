@@ -1,0 +1,63 @@
+# Main Hydra entry point.
+# Everything drug-specific lives under configs/drug/ and is swapped with `drug=...`.
+
+defaults:
+  - drug: heparin
+  - solver: default
+  - data: demo
+  - _self_
+
+seed: 20261215
+
+paths:
+  data_root: data
+  demo_root: data/demo
+  parquet_root: data/parquet
+  outputs: outputs
+  paper_artifacts: paper_artifacts
+
+cohort:
+  # Restrict to adult ICU stays with at least one drug order and one response lab.
+  min_age: 18
+  min_weight_kg: 30.0
+  max_weight_kg: 300.0
+  min_stay_hours: 12.0
+  # Drop stays where the response lab is never measured.
+  require_response_lab: true
+
+splits:
+  # Grouped by patient, never random rows. Temporal sensitivity split is a
+  # separate evaluation, not the default.
+  strategy: grouped_patient
+  test_fraction: 0.2
+  val_fraction: 0.2
+
+model:
+  name: graybox_ude
+  residual:
+    hidden: 32
+    layers: 2
+    activation: tanh
+  priors:
+    log_prior_scale: 1.0
+    lambda_prior: 1.0e-2
+    lambda_l1: 1.0e-4
+    lambda_grad: 1.0e-3
+  monotonicity:
+    enabled: true
+    penalty: 1.0e-2
+
+training:
+  steps: 2000
+  batch_size: 32
+  lr: 3.0e-3
+  weight_decay: 0.0
+  grad_clip: 1.0
+
+evaluation:
+  horizons_hours: [6, 12, 24]
+  dose_shift_pct: [-50, -25, 0, 25, 50]
+  n_sanity_states: 1000
+  conformal_levels: [0.80, 0.90]
+  # Minimum effect that is larger than instrument noise on this cohort.
+  min_meaningful_rmse_delta: 2.0

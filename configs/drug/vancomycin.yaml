@@ -1,0 +1,62 @@
+# Vancomycin in critical illness: 2-compartment linear PK where clearance is
+# parameterized by dynamic creatinine clearance, coupled to 24 h AUC exposure.
+#
+# Backup wedge. Chosen only if eICU-CRD shows better cross-hospital unit
+# consistency for vancomycin than heparin; see docs/DECISIONS.md.
+#
+# Units:
+#   amount           mg
+#   volume           L
+#   concentration    mg/L  (= mcg/mL)
+#   time             hours
+
+name: vancomycin
+route: iv
+
+pk:
+  compartment: 2
+  v1_l_per_kg: 0.50
+  v2_l_per_kg: 0.70
+  # Population clearance at normal renal function, L/h at 70 kg.
+  cl_l_per_h: 4.5
+  # Inter-compartmental clearance, L/h.
+  q_l_per_h: 6.0
+  # Clearance scales with Cockcroft-Gault creatinine clearance relative to 100.
+  crcl_reference_ml_per_min: 100.0
+  cl_crcl_exponent: 1.0
+  cl_weight_exponent: 0.75
+
+pd:
+  # Efficacy target is exposure, not a direct biomarker dynamics.
+  auc24_target_mg_h_per_l: 500.0
+  auc24_nephrotoxicity_mg_h_per_l: 600.0
+
+dosing:
+  # Standard intermittent infusion, used as the reference nomogram baseline.
+  dose_mg_per_kg: 15.0
+  interval_h: 12.0
+  infusion_duration_h: 2.0
+  target_trough_low_mg_per_l: 15.0
+  target_trough_high_mg_per_l: 20.0
+
+priors:
+  v1_l_per_kg: { mean: 0.50, sd_log: 0.35 }
+  v2_l_per_kg: { mean: 0.70, sd_log: 0.40 }
+  cl_l_per_h: { mean: 4.5, sd_log: 0.50 }
+  q_l_per_h: { mean: 6.0, sd_log: 0.40 }
+
+covariates:
+  - creatinine
+  - age
+  - weight_kg
+  - sex
+  - fluid_balance
+  - albumin
+
+observations:
+  response: vancomycin_level
+  unit: mg/L
+  assay_cv: 0.10
+  index_by: charttime
+  # Serum creatinine is an auxiliary observation, not the response.
+  auxiliary: creatinine

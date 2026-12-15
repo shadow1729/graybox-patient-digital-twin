@@ -1,0 +1,44 @@
+# Data and credentials -- never commit
+data/
+*.csv
+*.parquet
+*.h5
+*.hdf5
+*.duckdb
+*.db
+.env
+secrets/
+credentials/
+
+# Model and run outputs
+outputs/
+multirun/
+runs/
+checkpoints/
+*.pt
+*.eqx
+*.pkl
+*.joblib
+
+# Figures regenerated from code (paper_artifacts keeps only its README)
+paper_artifacts/figures/
+paper_artifacts/tables/
+paper_artifacts/**/*.pdf
+paper_artifacts/**/*.png
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store

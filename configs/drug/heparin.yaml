@@ -1,0 +1,69 @@
+# IV unfractionated heparin: 1-compartment PK with dual (linear + saturable)
+# clearance, coupled to an indirect-response / Emax aPTT readout.
+#
+# Units are explicit everywhere because unit errors are the single most common
+# cause of silently wrong PK fits:
+#   amount      Units (U)
+#   volume      L
+#   concentration  U/mL  =  amount / (1000 * Vd_L)
+#   time        hours
+#   aPTT        seconds
+#
+# These are STARTING PRIORS anchored on published adult ICU dosing, NOT fitted
+# values and NOT clinical guidance. Replace them with cohort estimates from
+# MIMIC-IV before drawing any conclusion.
+
+name: heparin
+route: iv
+
+pk:
+  compartment: 1
+  # Volume of distribution as a fraction of body weight.
+  vd_l_per_kg: 0.06
+  # Linear (renal + nonspecific) clearance, L/h at 70 kg.
+  cl_lin_l_per_h: 2.9
+  # Saturable reticuloendothelial/endothelial clearance.
+  vmax_u_per_h: 900.0
+  km_u_per_ml: 0.45
+  # Allometric scaling of clearance with weight, exponent on (weight/70).
+  cl_weight_exponent: 0.75
+
+pd:
+  # aPTT turnover: k_in * drive - k_out * aPTT, baseline aPTT0 = k_in/k_out.
+  aptt_baseline_s: 30.0
+  k_out_per_h: 0.5
+  emax: 2.0          # maximal fractional increase over baseline
+  ec50_u_per_ml: 0.40
+  hill: 1.5
+
+dosing:
+  # Reference nomogram used only as Baseline 1, weight-based (Raschke-style).
+  bolus_u_per_kg: 80.0
+  infusion_u_per_kg_per_h: 18.0
+  # aPTT target band used for time-in-therapeutic-range.
+  target_low_s: 60.0
+  target_high_s: 80.0
+
+priors:
+  # Log-normal spread on the population parameters used for prior anchoring.
+  vd_l_per_kg: { mean: 0.06, sd_log: 0.30 }
+  cl_lin_l_per_h: { mean: 2.9, sd_log: 0.45 }
+  ec50_u_per_ml: { mean: 0.40, sd_log: 0.50 }
+
+covariates:
+  # Clinical labs that drive the learned residual N_phi.
+  - crp
+  - fibrinogen
+  - platelet_count
+  - antithrombin
+  - albumin
+  - creatinine
+  - hematocrit
+  - wbc
+
+observations:
+  response: aptt
+  unit: seconds
+  assay_cv: 0.05
+  # aPTT must be indexed by blood draw time, never result-posting time.
+  index_by: charttime

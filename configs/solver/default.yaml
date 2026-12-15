@@ -1,0 +1,31 @@
+# ODE integration settings.
+#
+# float64 is mandatory, not a preference: bolus impulses make the right-hand side
+# nearly discontinuous, and in float32 the solver accumulates drift and the
+# gradients become unreliable. mechanistic_priors.solver asserts this at runtime.
+
+dtype: float64
+
+# Kvaerno5 is an implicit Runge-Kutta method with a stiff-aware error estimator.
+# It is the default because saturable clearance (Michaelis-Menten) and rapid
+# infusion steps make the heparin system mildly stiff.
+method: kvaerno5
+
+rtol: 1.0e-6
+atol: 1.0e-8
+
+# Initial step size in hours. The solver adapts; this only seeds it.
+dt0: 1.0e-3
+
+# Maximum number of internal steps per solve interval.
+max_steps: 1_000_000
+
+# Dosing discontinuities are handled by splitting the integration window at every
+# event time. Never resample doses onto a fixed grid before solving.
+split_at: every_event
+
+# A bolus may be modelled as an impulse (state jump) or as a very short finite
+# infusion. Impulse is exact and cheaper; the finite-infusion form is kept for
+# validation against the impulse limit.
+bolus_model: impulse
+bolus_finite_duration_h: 0.05
